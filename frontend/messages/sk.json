@@ -11,7 +11,8 @@
     "nav": {
       "chat": "Asistent",
       "questions": "Otázky komunity",
-      "notifications": "Upozornenia"
+      "notifications": "Upozornenia",
+      "verification": "Overovanie"
     }
   },
   "picker": {

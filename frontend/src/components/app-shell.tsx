@@ -21,6 +21,8 @@ const navigation = [
   { href: "/questions", key: "questions", Icon: MessagesSquare },
   { href: "/notifications", key: "notifications", Icon: Bell },
 ] as const;
+// Pages with a top-bar title that are not in the navigation.
+const otherPages = [{ href: "/verification", key: "verification" }] as const;
 
 function Sidebar({ chats, onNavigate }: { chats: ChatSummary[]; onNavigate?: () => void }) {
   const t = useTranslations("layout");
@@ -94,21 +96,26 @@ function Account({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppShell({ children, chats }: { children: React.ReactNode; chats: ChatSummary[] }) {
+/** `header`: the page's own top-bar controls (slot app/@header); on mobile they get a second row. */
+export function AppShell({ children, chats, header }: {
+  children: React.ReactNode;
+  chats: ChatSummary[];
+  header?: React.ReactNode;
+}) {
   const t = useTranslations("layout");
   const study = useTranslations("study");
   const auth = useTranslations("auth");
   const pathname = usePathname();
   const [title, setTitle] = useState<ChatTitle | null>(null);
   const [open, setOpen] = useState(false);
-  const page = navigation.find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
+  const page = [...navigation, ...otherPages].find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 border-r border-line bg-sidebar md:block">
         <Sidebar chats={chats} />
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex h-[62px] items-center gap-3 px-5 font-semibold md:px-[26px]">
+        <header className="flex min-h-[62px] flex-wrap items-center gap-x-3 px-5 font-semibold md:flex-nowrap md:px-[26px]">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger aria-label={t("menu")} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-nav-active md:hidden">
               <Menu size={20} />
@@ -119,7 +126,8 @@ export function AppShell({ children, chats }: { children: React.ReactNode; chats
               <Sidebar chats={chats} onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="min-w-0 truncate">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : page && (page.key === "chat" ? t("newChat") : t(`nav.${page.key}`))}</span>
+          <span className="min-w-0 truncate leading-[62px]">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : page && (page.key === "chat" ? t("newChat") : t(`nav.${page.key}`))}</span>
+          <div className="order-last mb-3 min-w-0 basis-full font-normal empty:hidden md:order-none md:mb-0 md:ml-4 md:basis-auto">{header}</div>
           <AccountMenu />
         </header>
         <main><ChatTitleContext.Provider value={setTitle}>{children}</ChatTitleContext.Provider></main>

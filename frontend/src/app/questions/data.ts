@@ -1,7 +1,19 @@
+import { cache } from "react";
 import type { Course, Me } from "@/lib/api/client";
-import type { apiWithToken } from "@/lib/api/server";
+import type { QuestionStatus } from "@/lib/api/community";
+import { serverApi, type apiWithToken } from "@/lib/api/server";
 
 type Api = ReturnType<typeof apiWithToken>;
+
+/** The course (null = all my courses) and the tab of "Otázky komunity" from the URL. */
+export function questionsParams({ course, tab }: { course?: string | string[]; tab?: string | string[] }) {
+  const status: QuestionStatus = tab === "answered" ? "answered" : "open";
+  return { courseId: typeof course === "string" && course ? course : null, tab: status };
+}
+
+/** `myCourses` with the user's token, once per request: the page and the top bar both need it. */
+export const getMyCourses = cache(async (me: Me, extraId: string | null) =>
+  myCourses(await serverApi(), me, extraId));
 
 /**
  * The courses of "Predmet:": the user's study plan ("Moje predmety") and the courses they teach,

@@ -11,7 +11,8 @@
     "nav": {
       "chat": "Assistant",
       "questions": "Community questions",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "verification": "Verification"
     }
   },
   "picker": {
