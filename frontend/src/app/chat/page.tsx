@@ -1,12 +1,13 @@
 import { CoursePicker } from "@/components/course-picker";
-import type { Course } from "@/lib/api/client";
+import type { ChatSummary } from "@/lib/api/client";
 import { getChatHistory } from "@/lib/chat-history";
 
 export default async function ChatPage() {
-  const courses = new Map<string, Course>();
-  for (const { course } of await getChatHistory()) {
-    if (!courses.has(course.id)) courses.set(course.id, course);
-    if (courses.size === 4) break;
+  // "Naposledy použité": the latest chat of each course (the history comes newest first).
+  const latest = new Map<string, ChatSummary>();
+  for (const chat of await getChatHistory()) {
+    if (!latest.has(chat.course.id)) latest.set(chat.course.id, chat);
+    if (latest.size === 4) break;
   }
-  return <CoursePicker recentCourses={[...courses.values()]} />;
+  return <CoursePicker recentChats={[...latest.values()]} />;
 }

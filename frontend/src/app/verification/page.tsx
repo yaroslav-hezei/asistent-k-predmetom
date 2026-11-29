@@ -2,10 +2,10 @@ import { getTranslations } from "next-intl/server";
 import { Notice } from "@/components/community/notice";
 import { QuestionsLayout } from "@/components/community/questions-layout";
 import { AnswerToVerify } from "@/components/verification/answer-to-verify";
-import { CourseSelect } from "@/components/verification/course-select";
 import { NoteEditor } from "@/components/verification/note-editor";
 import { serverApi } from "@/lib/api/server";
 import { getMe } from "@/lib/auth/me";
+import { chosenCourseId, getTeacherCourses } from "./data";
 
 export default async function VerificationPage({ searchParams }: {
   searchParams: Promise<{ course?: string | string[] }>;
@@ -14,7 +14,8 @@ export default async function VerificationPage({ searchParams }: {
   const me = await getMe();
   const page = (content: React.ReactNode) => (
     <QuestionsLayout>
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      {/* the title and the "Predmet:" select are in the top bar: app/@header/verification */}
+      <h1 className="sr-only">{t("title")}</h1>
       {content}
     </QuestionsLayout>
   );
@@ -22,17 +23,13 @@ export default async function VerificationPage({ searchParams }: {
   if (!me) return page(login);
   if (me.role !== "vyucujuci") return page(<Notice text={t("teachersOnly")} />);
 
-  const client = await serverApi();
-  const courses = await client.GET("/teacher/courses").catch(() => null);
+  const courses = await getTeacherCourses().catch(() => null);
   if (courses?.response.status === 401) return page(login);
   if (!courses?.data) return page(<Notice role="alert" text={t("error")} />);
   if (courses.data.length === 0) return page(<Notice text={t("noCourses")} />);
 
-  // the course from the link, else the first one with answers waiting, else the first one
-  const { course } = await searchParams;
-  const courseId = typeof course === "string" && course ? course
-    : (courses.data.find((item) => item.unverified_answers > 0) ?? courses.data[0]).course.id;
-  const screen = await client.GET("/teacher/courses/{course_id}", {
+  const courseId = chosenCourseId(courses.data, (await searchParams).course);
+  const screen = await (await serverApi()).GET("/teacher/courses/{course_id}", {
     params: { path: { course_id: courseId } },
   }).catch(() => null);
   if (screen?.response.status === 401) return page(login);
@@ -44,9 +41,6 @@ export default async function VerificationPage({ searchParams }: {
 
   return page(
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <CourseSelect courses={courses.data} courseId={courseId} />
-      </div>
       <NoteEditor key={courseId} courseId={courseId} note={note} />
       <section aria-labelledby="to-verify" className="grid gap-3">
         <h2 id="to-verify" className="flex items-center gap-2 font-semibold">

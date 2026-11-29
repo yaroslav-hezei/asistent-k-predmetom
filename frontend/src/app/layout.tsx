@@ -16,13 +16,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("brand") };
 }
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/** `header`: the parallel-route slot app/@header — page-specific controls in the top bar. */
+export default async function RootLayout({ children, header }: Readonly<{
+  children: React.ReactNode;
+  header: React.ReactNode;
+}>) {
   return (
     <html lang={await getLocale()}>
       <body>
         <NextIntlClientProvider>
           <MeProvider me={await getMe()}>
-            <AppShell chats={await getChatHistory()}>{children}</AppShell>
+            <AppShell chats={await getChatHistory()} header={header}>{children}</AppShell>
           </MeProvider>
         </NextIntlClientProvider>
       </body>
