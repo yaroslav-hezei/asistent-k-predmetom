@@ -506,7 +506,7 @@ export interface components {
             unread_notifications: number;
             /**
              * Open Questions
-             * @description Open questions of the courses of the user's study plan ('Moje predmety'), without the user's own; 0 when the plan is not set.
+             * @description Open questions of 'Všetky moje predmety' — the courses of the user's study plan and the courses they teach — without the user's own (the same courses as GET /questions without course_id).
              */
             open_questions: number;
             /**

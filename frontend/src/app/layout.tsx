@@ -8,6 +8,7 @@ import "@fontsource/inter/700.css";
 import { AppShell } from "@/components/app-shell";
 import { MeProvider } from "@/components/me-provider";
 import { getMe } from "@/lib/auth/me";
+import { getBadges } from "@/lib/badges";
 import { getChatHistory } from "@/lib/chat-history";
 import "./globals.css";
 
@@ -21,12 +22,15 @@ export default async function RootLayout({ children, header }: Readonly<{
   children: React.ReactNode;
   header: React.ReactNode;
 }>) {
+  const me = await getMe();
+  // both need only the login: fetched side by side
+  const [chats, badges] = await Promise.all([getChatHistory(), getBadges()]);
   return (
     <html lang={await getLocale()}>
       <body>
         <NextIntlClientProvider>
-          <MeProvider me={await getMe()}>
-            <AppShell chats={await getChatHistory()} header={header}>{children}</AppShell>
+          <MeProvider me={me}>
+            <AppShell chats={chats} badges={badges} header={header}>{children}</AppShell>
           </MeProvider>
         </NextIntlClientProvider>
       </body>

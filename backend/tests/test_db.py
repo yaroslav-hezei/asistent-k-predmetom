@@ -688,6 +688,9 @@ def test_community_loop(conn, catalogue, auth_user, db_url):
             mine = client.get("/questions", headers=bearer(user)).json()
             assert question_id in [item["id"] for item in mine["items"]]
             assert mine["counts"]["open"] >= 1
+            # the badge counts the same courses (a teacher has no study plan, only taught ones)
+            badge = client.get("/badges", headers=bearer(user)).json()["open_questions"]
+            assert badge == mine["counts"]["open"] >= 1
         own = client.get("/questions", headers=bearer(asker)).json()["items"]
         assert [item["mine"] for item in own if item["id"] == question_id] == [True]
         # without a study plan and courses to teach: nothing
@@ -700,6 +703,7 @@ def test_community_loop(conn, catalogue, auth_user, db_url):
             "items": [],
             "counts": {"open": 0, "answered": 0},
         }
+        assert client.get("/badges", headers=bearer(helper)).json()["open_questions"] == 0
         conn.execute(
             "update public.profiles set program_id = %s, year = %s, semester = %s where id = %s",
             [

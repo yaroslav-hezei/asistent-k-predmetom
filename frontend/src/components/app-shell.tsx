@@ -1,10 +1,10 @@
 "use client";
 
-import { Bell, LogIn, Menu, MessageCircle, MessagesSquare, Plus, X } from "lucide-react";
+import { Bell, LogIn, Menu, MessageCircle, MessagesSquare, Plus, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/components/me-provider";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { setLanguage } from "@/i18n/actions";
@@ -14,20 +14,37 @@ import { authConfigured } from "@/lib/supabase/config";
 
 import { History } from "@/components/chat/history";
 import { ChatTitleContext, type ChatTitle } from "@/components/chat/course-title";
-import type { ChatSummary } from "@/lib/api/client";
+import { api, type ChatSummary } from "@/lib/api/client";
+import type { Badges } from "@/lib/api/community";
 
 const navigation = [
   { href: "/chat", key: "chat", Icon: MessageCircle },
   { href: "/questions", key: "questions", Icon: MessagesSquare },
   { href: "/notifications", key: "notifications", Icon: Bell },
+  { href: "/verification", key: "verification", Icon: ShieldCheck }, // teachers only
 ] as const;
-// Pages with a top-bar title that are not in the navigation.
-const otherPages = [{ href: "/verification", key: "verification" }] as const;
+type NavKey = (typeof navigation)[number]["key"];
 
-function Sidebar({ chats, onNavigate }: { chats: ChatSummary[]; onNavigate?: () => void }) {
+/** The count shown next to a navigation item (0 = none). */
+function badgeCount(key: NavKey, badges: Badges | null, pathname: string) {
+  if (!badges) return 0;
+  if (key === "questions") return badges.open_questions;
+  // the notifications page marks them read: no count while it is open
+  if (key === "notifications") return pathname.startsWith("/notifications") ? 0 : badges.unread_notifications;
+  if (key === "verification") return badges.unverified_answers;
+  return 0;
+}
+
+function Sidebar({ chats, badges, onNavigate }: {
+  chats: ChatSummary[];
+  badges: Badges | null;
+  onNavigate?: () => void;
+}) {
   const t = useTranslations("layout");
   const locale = useLocale();
   const pathname = usePathname();
+  const me = useMe();
+  const items = navigation.filter(({ key }) => key !== "verification" || me?.role === "vyucujuci");
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-3 py-3.5">
@@ -40,13 +57,19 @@ function Sidebar({ chats, onNavigate }: { chats: ChatSummary[]; onNavigate?: () 
         {t("newChat")}
       </Link>
       <nav aria-label={t("navigation")} className="grid gap-0.5">
-        {navigation.map(({ href, key, Icon }) => {
+        {items.map(({ href, key, Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
+          const count = badgeCount(key, badges, pathname);
           return (
             <Link key={key} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
               className={`flex min-h-11 items-center gap-[11px] rounded-[10px] px-2.5 py-[9px] hover:bg-nav-active ${active ? "bg-nav-active font-medium shadow-[inset_3px_0_0_var(--color-fei)]" : ""}`}>
               <Icon size={18} />
               {t(`nav.${key}`)}
+              {count > 0 && (
+                <span className="ml-auto min-w-[22px] rounded-full bg-fei px-1.5 text-center text-xs leading-[22px] font-semibold text-on-fei">
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -96,10 +119,39 @@ function Account({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/**
+ * The sidebar counts: from the server with the page (`badges`, again after every `router.refresh()`),
+ * and fetched again in the browser after each navigation — the root layout is not rendered again
+ * when moving between pages, so its counts would stay old (e.g. notifications just read).
+ */
+function useFreshBadges(badges: Badges | null) {
+  const pathname = usePathname();
+  const userId = useMe()?.id;
+  const [fromServer, setFromServer] = useState(badges);
+  const [current, setCurrent] = useState(badges);
+  if (badges !== fromServer) {
+    // new counts from the server (a refresh): they win
+    setFromServer(badges);
+    setCurrent(badges);
+  }
+  const firstPath = useRef(pathname);
+  useEffect(() => {
+    if (!userId || pathname === firstPath.current) return; // the first page has the server's counts
+    firstPath.current = "";
+    const controller = new AbortController();
+    api.GET("/badges", { signal: controller.signal })
+      .then(({ data }) => { if (data && !controller.signal.aborted) setCurrent(data); })
+      .catch(() => undefined); // keep the last counts
+    return () => controller.abort();
+  }, [pathname, userId]);
+  return userId ? current : null;
+}
+
 /** `header`: the page's own top-bar controls (slot app/@header); on mobile they get a second row. */
-export function AppShell({ children, chats, header }: {
+export function AppShell({ children, chats, badges, header }: {
   children: React.ReactNode;
   chats: ChatSummary[];
+  badges: Badges | null;
   header?: React.ReactNode;
 }) {
   const t = useTranslations("layout");
@@ -108,11 +160,12 @@ export function AppShell({ children, chats, header }: {
   const pathname = usePathname();
   const [title, setTitle] = useState<ChatTitle | null>(null);
   const [open, setOpen] = useState(false);
-  const page = [...navigation, ...otherPages].find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
+  const counts = useFreshBadges(badges);
+  const page = navigation.find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 border-r border-line bg-sidebar md:block">
-        <Sidebar chats={chats} />
+        <Sidebar chats={chats} badges={counts} />
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex min-h-[62px] flex-wrap items-center gap-x-3 px-5 font-semibold md:flex-nowrap md:px-[26px]">
@@ -123,7 +176,7 @@ export function AppShell({ children, chats, header }: {
             <SheetContent side="left" aria-describedby={undefined} showCloseButton={false} className="data-[side=left]:w-[280px] bg-sidebar p-0">
               <SheetTitle className="sr-only">{t("navigation")}</SheetTitle>
               <button type="button" onClick={() => setOpen(false)} className="absolute right-2 top-3 grid size-11 place-items-center rounded-lg hover:bg-nav-active" aria-label={study("close")}><X size={18} /></button>
-              <Sidebar chats={chats} onNavigate={() => setOpen(false)} />
+              <Sidebar chats={chats} badges={counts} onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
           {/* mobile: basis 0, so a long title is truncated instead of pushing the avatar to a new row */}
