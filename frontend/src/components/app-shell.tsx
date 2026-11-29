@@ -126,7 +126,8 @@ export function AppShell({ children, chats, header }: {
               <Sidebar chats={chats} onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="min-w-0 truncate leading-[62px]">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : page && (page.key === "chat" ? t("newChat") : t(`nav.${page.key}`))}</span>
+          {/* mobile: basis 0, so a long title is truncated instead of pushing the avatar to a new row */}
+          <span className="min-w-0 flex-1 basis-0 truncate leading-[62px] md:flex-initial md:basis-auto">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : page && (page.key === "chat" ? t("newChat") : t(`nav.${page.key}`))}</span>
           <div className="order-last mb-3 min-w-0 basis-full font-normal empty:hidden md:order-none md:mb-0 md:ml-4 md:basis-auto">{header}</div>
           <AccountMenu />
         </header>
