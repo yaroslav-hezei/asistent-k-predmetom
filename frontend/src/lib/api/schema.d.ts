@@ -575,6 +575,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** @description Assistant 'Neviem' only: the question the user published from it to 'Otázky komunity' (while it is not hidden) — the chat shows 'Otázka je zverejnená' instead of 'Zverejniť otázku'. Null otherwise. */
+            published_question: components["schemas"]["QuestionRef"] | null;
         };
         /**
          * ChatSummary
@@ -1703,6 +1705,13 @@ export interface operations {
             };
             /** @description Course not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A question was already published from this source_message_id (and is not hidden): nothing is stored; the chat shows it as `published_question`. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

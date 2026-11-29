@@ -109,6 +109,12 @@ def similar(
         **NOT_LOGGED_IN,
         **NO_PROFILE,
         404: {"description": COURSE_NOT_FOUND},
+        409: {
+            "description": (
+                "A question was already published from this source_message_id (and is not"
+                " hidden): nothing is stored; the chat shows it as `published_question`."
+            )
+        },
         422: {"description": "Invalid text, or source_message_id is not your assistant answer."},
     },
 )
@@ -129,6 +135,8 @@ def publish(
             )
         except community.BadSourceMessage as error:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+        except community.AlreadyPublished as error:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
     vector = _question_vector(model, body.text)
     with pool.connection() as conn:
         if vector is not None:

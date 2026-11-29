@@ -92,6 +92,13 @@ class ChatMessage(BaseModel):
     )
     sources: list[Source] = Field(description="Assistant only; empty for user and for 'Neviem'.")
     created_at: datetime
+    published_question: QuestionRef | None = Field(
+        description=(
+            "Assistant 'Neviem' only: the question the user published from it to 'Otázky komunity'"
+            " (while it is not hidden) — the chat shows 'Otázka je zverejnená' instead of"
+            " 'Zverejniť otázku'. Null otherwise."
+        )
+    )
 
 
 QuestionText = Annotated[

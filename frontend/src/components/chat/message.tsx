@@ -4,11 +4,16 @@ import { TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/account-marks";
-import { Button } from "@/components/ui/button";
 import type { ChatMessage } from "@/lib/api/client";
+import { PublishQuestion } from "./publish-question";
 import { SourceCard } from "./source-card";
 
-export function Message({ message }: { message: ChatMessage }) {
+/** `question`: for a "Neviem" answer, the user's question it answers (offered for publishing). */
+export function Message({ message, courseId, question = null }: {
+  message: ChatMessage;
+  courseId: string;
+  question?: string | null;
+}) {
   const t = useTranslations("chat");
   const [highlight, setHighlight] = useState<number>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -40,15 +45,8 @@ export function Message({ message }: { message: ChatMessage }) {
         {message.found === false ? (
           <>
             <p><strong>{t("unknown")}</strong> {t("unknownDetail")}</p>
-            <div className="mt-3 rounded-xl border border-line bg-card p-4">
-              <h2 className="font-semibold">{t("askOthers")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("askOthersDetail")}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button disabled className="min-h-11 whitespace-normal">{t("publish")}</Button>
-                <Button disabled variant="outline" className="min-h-11 whitespace-normal">{t("edit")}</Button>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">{t("publishingSoon")}</p>
-            </div>
+            <PublishQuestion messageId={message.id} courseId={courseId} question={question}
+              published={message.published_question} />
           </>
         ) : (
           <>

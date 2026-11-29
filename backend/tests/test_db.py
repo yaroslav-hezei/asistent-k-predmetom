@@ -339,6 +339,29 @@ def test_a_teachers_note_removes_the_outdated_sheet_warning(conn, student, me_cl
     assert answer["sources"][0]["outdated"] is True
 
 
+def test_a_neviem_is_published_once_while_the_question_is_visible(conn, student, me_client):
+    neviem = ask(me_client, student, "Neviem, kedy je skúška?").json()
+    body = {
+        "course_id": ZAP,
+        "text": "Kedy je skúška?",
+        "source_message_id": neviem["answer"]["id"],
+    }
+    first = me_client.post("/questions", headers=bearer(student), json=body)
+    assert first.status_code == 200
+    question_id = first.json()["id"]
+    # a double click / a second tab: refused, nothing stored
+    assert me_client.post("/questions", headers=bearer(student), json=body).status_code == 409
+    chat_path = f"/chats/{neviem['chat_id']}"
+    messages = me_client.get(chat_path, headers=bearer(student)).json()["messages"]
+    assert messages[1]["published_question"] == {"id": question_id, "text": "Kedy je skúška?"}
+
+    # hidden by a teacher (spam): the chat offers "Zverejniť otázku" again, and it works
+    conn.execute("update public.questions set hidden_at = now() where id = %s", [question_id])
+    messages = me_client.get(chat_path, headers=bearer(student)).json()["messages"]
+    assert messages[1]["published_question"] is None
+    assert me_client.post("/questions", headers=bearer(student), json=body).status_code == 200
+
+
 def test_one_chat_per_course_newest_first(student, me_client):
     zap = ask(me_client, student, "Ako sa hodnotí tento predmet?").json()["chat_id"]
     hip = ask(me_client, student, "Ako sa hodnotí tento predmet?", course_id=HIP).json()["chat_id"]
@@ -625,6 +648,28 @@ def test_community_loop(conn, catalogue, auth_user, db_url):
             },
         )
         assert other.status_code == 422  # not the helper's message
+        # the chat shows the "Neviem" as published; publishing from it again is refused
+        assert neviem["answer"]["published_question"] is None  # fresh: nothing published yet
+        chat_path = f"/chats/{neviem['chat_id']}"
+        messages = client.get(chat_path, headers=bearer(asker)).json()["messages"]
+        assert [m["published_question"] for m in messages] == [
+            None,
+            {"id": question_id, "text": question_text},
+        ]
+        again = client.post(
+            "/questions",
+            headers=bearer(asker),
+            json={
+                "course_id": ZAP,
+                "text": "Tá istá otázka ešte raz?",
+                "source_message_id": neviem["answer"]["id"],
+            },
+        )
+        assert again.status_code == 409
+        assert conn.execute(
+            "select count(*) from public.questions where source_message_id = %s",
+            [neviem["answer"]["id"]],
+        ).fetchone() == (1,)
 
         # 2. the helper sees it: badge, the open tab, similar questions
         assert client.get("/badges", headers=bearer(helper)).json()["open_questions"] >= 1
