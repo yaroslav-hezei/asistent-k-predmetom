@@ -80,7 +80,8 @@ def test_answer_cites_the_exact_sheet_text(zap):
     ph_text = next(s.text for s in zap.sections if s.label == PH)
     assert (source.n, source.type, source.section, source.quote) == (1, "sheet", PH, ph_text)
     assert (source.url, source.date) == (zap.source_url, zap.fetched_at)
-    assert source.author.kind == "mais" and source.verified and not source.outdated
+    # no teacher's note on the course: the sheet may be out of date
+    assert source.author.kind == "mais" and source.verified and source.outdated
     assert (answer.prompt_tokens, answer.output_tokens) == (1900, 40)
 
     model, contents, config = client.models.calls[0]
@@ -260,10 +261,27 @@ def test_a_cited_note_becomes_a_course_note_source(zap):
     assert (note.author.kind, note.author.nickname) == ("vyucujuci", "vyucujuci01")
     assert note.verified is True and note.date == datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
     assert (sheet.n, sheet.type, sheet.section) == (2, "sheet", PH)
+    # the course has a teacher's note: no outdated-sheet warning
+    assert not note.outdated and not sheet.outdated
 
     # a number the note does not have is dropped like any other
     reply["answer"] = "Odovzdanie je v 14. týždni [1]."
     assert answer_question(FakeClient(reply), ZAP_NAME, zap, "?", note=course_note()) == NOT_FOUND
+
+
+def test_only_sheet_sources_of_a_course_without_a_note_are_outdated(zap):
+    ph = ph_number(zap)
+    community = len(chunk_sheet(zap)) + 1  # the community answer comes after the sheet
+    reply = {"found": True, "answer": f"Áno [{ph}]. Aj [{community}].", "language": "sk"}
+    answer = answer_question(FakeClient(reply), ZAP_NAME, zap, "?", [community_answer()])
+    assert [(s.type, s.outdated) for s in answer.sources] == [("sheet", True), ("answer", False)]
+
+    # with a note the numbers move by one (the note is source 1) and no source is outdated
+    reply["answer"] = f"Áno [{ph + 1}]. Aj [{community + 1}]."
+    answer = answer_question(
+        FakeClient(reply), ZAP_NAME, zap, "?", [community_answer()], course_note()
+    )
+    assert [(s.type, s.outdated) for s in answer.sources] == [("sheet", False), ("answer", False)]
 
 
 def test_the_prompt_gives_the_note_priority():

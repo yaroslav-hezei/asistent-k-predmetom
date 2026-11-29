@@ -68,7 +68,11 @@ class Source(BaseModel):
         )
     )
     outdated: bool = Field(
-        description="Sheet: show the outdated-sheet warning. Always false until its rule is set."
+        description=(
+            "Sheet: show the outdated-sheet warning — true when the course has no teacher's note"
+            " ('Aktuálna informácia k predmetu'); the MAIS change date is not used. Always false"
+            " for the note and community answers. Stored as shown when the answer was given."
+        )
     )
 
 

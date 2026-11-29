@@ -12,7 +12,7 @@ import os
 import re
 import uuid
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 import psycopg
@@ -30,6 +30,7 @@ from app.knowledge import (
     delete_course_note,
     embed_pending_chunks,
     search_answers,
+    set_course_note,
     sync_sheet_chunks,
 )
 from app.main import create_app
@@ -301,6 +302,7 @@ def test_ask_stores_the_chat_and_reads_it_back(conn, student, me_client):
     assert question["found"] is None and question["sources"] == []
     assert answer["role"] == "assistant" and answer["found"] is True and "[1]" in answer["text"]
     assert answer["sources"][0]["section"] == "Priebežné hodnotenie (PH)"
+    assert answer["sources"][0]["outdated"] is True  # ZAP has no teacher's note
 
     second = ask(me_client, student, "Neviem, kedy je skúška?", chat_id=chat_id)
     assert second.status_code == 200
@@ -322,6 +324,19 @@ def test_ask_stores_the_chat_and_reads_it_back(conn, student, me_client):
     assert conn.execute(
         "select content, language, found from public.chat_messages where id = %s", [neviem["id"]]
     ).fetchone() == ("Neviem", None, False)
+
+
+def test_a_teachers_note_removes_the_outdated_sheet_warning(conn, student, me_client):
+    # the course_notes author must be a profile; the role is checked by the API, not the table
+    set_course_note(conn, course_id=ZAP, author_id=student, text="Poznámka.", now=datetime.now(UTC))
+    try:
+        answer = ask(me_client, student, "Ako sa hodnotí tento predmet?").json()["answer"]
+        assert answer["sources"][0]["type"] == "sheet"
+        assert answer["sources"][0]["outdated"] is False
+    finally:
+        delete_course_note(conn, ZAP)
+    answer = ask(me_client, student, "Ako sa hodnotí tento predmet?").json()["answer"]
+    assert answer["sources"][0]["outdated"] is True
 
 
 def test_one_chat_per_course_newest_first(student, me_client):
