@@ -1,0 +1,23 @@
+{
+  "_comment": "Open questions for 'Otázky komunity' (test data, testovacie = true), used by seed_community.py. Questions only: a question states no fact about a course, so nothing here can be wrong; the answers are written by people during the test. course_id = MAIS id (2026/27), author = a student of test_users.json (a classmate: the course is in their year's plan), hours_ago = how long ago it was asked.",
+  "questions": [
+    {"course_id": "65954478", "course": "Základy algoritmizácie a programovania", "author": "student02", "hours_ago": 98, "text": "Je lepšie robiť na cvičeniach na vlastnom notebooku, alebo sú k dispozícii počítače v učebni?"},
+    {"course_id": "65954478", "course": "Základy algoritmizácie a programovania", "author": "student03", "hours_ago": 50, "text": "V akom jazyku sa programuje na cvičeniach? Oplatí sa niečo prejsť ešte pred začiatkom semestra?"},
+    {"course_id": "65516728", "course": "Matematika I-HI", "author": "student01", "hours_ago": 121, "text": "Dajú sa na skúške z Matematiky I používať vlastné poznámky alebo zoznam vzorcov?"},
+    {"course_id": "65516479", "course": "Repetitórium z matematiky", "author": "student02", "hours_ago": 26, "text": "Je Repetitórium z matematiky užitočné aj pre niekoho, kto mal na strednej škole slabšiu matematiku?"},
+    {"course_id": "65699858", "course": "FEI - Jazyk 1", "author": "student03", "hours_ago": 75, "text": "Ako sa vo FEI - Jazyk 1 určuje úroveň? Píše sa na začiatku nejaký test?"},
+    {"course_id": "65976737", "course": "Úvod do inžinierstva", "author": "student01", "hours_ago": 143, "text": "Čo sa presne robí na Úvode do inžinierstva? Je tam aj nejaký projekt?"},
+    {"course_id": "65666517", "course": "Analýza a návrh informačných systémov 1", "author": "student04", "hours_ago": 70, "text": "Robí sa projekt z Analýzy a návrhu IS v tíme? Koľko ľudí môže mať jeden tím?"},
+    {"course_id": "65666620", "course": "Aplikácie webových technologií", "author": "student05", "hours_ago": 47, "text": "Ktoré technológie sa reálne používajú na cvičeniach – stačí HTML, CSS a JavaScript, alebo aj nejaký framework?"},
+    {"course_id": "65516815", "course": "Matematika III-HI", "author": "student06", "hours_ago": 95, "text": "Sú prednášky z Matematiky III nahrávané?"},
+    {"course_id": "65666873", "course": "Manažment projektov", "author": "student04", "hours_ago": 23, "text": "Je účasť na cvičeniach z Manažmentu projektov povinná?"},
+    {"course_id": "65666748", "course": "Umelá inteligencia", "author": "student05", "hours_ago": 117, "text": "Treba na Umelú inteligenciu vopred vedieť Python, alebo sa to dá naučiť počas semestra?"},
+    {"course_id": "65517444", "course": "Diskrétna matematika", "author": "student06", "hours_ago": 52, "text": "Koľko času týždenne zaberá príprava na Diskrétnu matematiku? Je to náročný predmet?"},
+    {"course_id": "69574272", "course": "Hospodárska informatika v praxi", "author": "student07", "hours_ago": 73, "text": "Môžem robiť semestrálny projekt sám, alebo len v tíme?"},
+    {"course_id": "69574272", "course": "Hospodárska informatika v praxi", "author": "student09", "hours_ago": 20, "text": "V akej forme sa odovzdáva semestrálny projekt – stačí prezentácia, alebo treba aj písomný dokument?"},
+    {"course_id": "65667053", "course": "Bakalársky projekt 1", "author": "student08", "hours_ago": 119, "text": "Ako si mám vybrať tému a vedúceho na Bakalársky projekt 1? Dokedy to treba stihnúť?"},
+    {"course_id": "65666554", "course": "Podniková analytika", "author": "student10", "hours_ago": 45, "text": "V akom nástroji sa pracuje na Podnikovej analytike – Excel, Power BI alebo niečo iné?"},
+    {"course_id": "65666930", "course": "Znalostné systémy", "author": "student07", "hours_ago": 97, "text": "Ako prebieha skúška zo Znalostných systémov – je písomná alebo ústna?"},
+    {"course_id": "65667270", "course": "Pokročilé metódy analýzy dát", "author": "student09", "hours_ago": 140, "text": "Oplatí sa zapísať si Pokročilé metódy analýzy dát, ak ešte nemám skúsenosti s Pythonom?"}
+  ]
+}
