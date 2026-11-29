@@ -10,11 +10,15 @@ text, the MAIS link and the date the sheet was read; for the teacher's note its 
 date; for a community answer its text, question, author, date and whether it is verified — and
 renumbers the citations 1, 2, ... in the order they appear. An answer
 without a valid citation is "Neviem", and so is an answer with a number that none of its cited
-sources contains (a number the model made up must never reach a student).
+sources contains (a number the model made up must never reach a student). A sheet source is
+marked `outdated` (the warning under the answer) when the course has no teacher's note: the sheets
+are copied from year to year and MAIS has no real change date, so only the teacher's note tells
+that the course information is current.
 
 `placeholder_answer`: used when the backend runs without GEMINI_API_KEY (local development, CI):
-no model, one real section of the sheet quoted exactly; a question with the word "neviem" gets the
-"Neviem" answer, so the chat screen can be built without the model.
+no model, one real section of the sheet quoted exactly (marked `outdated` by the same rule); a
+question with the word "neviem" gets the "Neviem" answer, so the chat screen can be built without
+the model.
 """
 
 import logging
@@ -222,7 +226,10 @@ def read_answer(
     if unsupported:
         logger.warning("answer dropped: %s not in its cited sources", ", ".join(unsupported))
         return NOT_FOUND
-    sources = [_answer_source(n, numbered[index - 1], sheet) for n, index in enumerate(cited, 1)]
+    outdated = note is None  # the sheet warning: see the module docstring
+    sources = [
+        _answer_source(n, numbered[index - 1], sheet, outdated) for n, index in enumerate(cited, 1)
+    ]
     return Answer(
         found=True,
         text=text,
@@ -237,12 +244,13 @@ def _source_text(source: PromptSource) -> str:
     return source.content if isinstance(source, Chunk) else source.text
 
 
-def _answer_source(n: int, source: PromptSource, sheet: Sheet) -> Source:
+def _answer_source(n: int, source: PromptSource, sheet: Sheet, outdated: bool) -> Source:
+    """`outdated` applies to a sheet source only."""
     if isinstance(source, NoteSource):
         return _note_source(n, source)
     if isinstance(source, CommunitySource):
         return _community_source(n, source)
-    return _sheet_source(n, source, sheet)
+    return _sheet_source(n, source, sheet, outdated)
 
 
 def _note_source(n: int, note: NoteSource) -> Source:
@@ -262,7 +270,7 @@ def _note_source(n: int, note: NoteSource) -> Source:
     )
 
 
-def _sheet_source(n: int, chunk: Chunk, sheet: Sheet) -> Source:
+def _sheet_source(n: int, chunk: Chunk, sheet: Sheet, outdated: bool) -> Source:
     return Source(
         n=n,
         type="sheet",
@@ -273,7 +281,7 @@ def _sheet_source(n: int, chunk: Chunk, sheet: Sheet) -> Source:
         date=sheet.fetched_at,
         author=Author(kind="mais", nickname=None),
         verified=True,
-        outdated=False,
+        outdated=outdated,
     )
 
 
@@ -339,7 +347,8 @@ def renumber_citations(text: str, chunk_count: int) -> tuple[str, list[int]]:
     return text, cited
 
 
-def placeholder_answer(sheet: Sheet, question: str) -> Answer:
+def placeholder_answer(sheet: Sheet, question: str, *, has_note: bool = False) -> Answer:
+    """`has_note`: the course has a teacher's note (then the sheet is not marked outdated)."""
     if re.search(r"\bneviem\b", normalize(question)):
         return NOT_FOUND
     section = _placeholder_section(sheet)
@@ -355,7 +364,7 @@ def placeholder_answer(sheet: Sheet, question: str) -> Answer:
         date=sheet.fetched_at,
         author=Author(kind="mais", nickname=None),
         verified=True,
-        outdated=False,
+        outdated=not has_note,
     )
     return Answer(found=True, text=PLACEHOLDER_TEXT, sources=[source], language="sk")
 

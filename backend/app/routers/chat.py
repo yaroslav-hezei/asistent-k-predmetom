@@ -87,10 +87,11 @@ def ask(
         has_answers = model is not None and knowledge.has_answer_vectors(
             conn, body.course_id, llm.EMBED_MODEL
         )
-        note = knowledge.get_course_note(conn, body.course_id) if model is not None else None
+        # always read: it also decides the outdated-sheet warning (placeholder included)
+        note = knowledge.get_course_note(conn, body.course_id)
     # the model is asked outside the database transaction: it takes a second or more
     if model is None:
-        answer = placeholder_answer(sheet, body.question)
+        answer = placeholder_answer(sheet, body.question, has_note=note is not None)
     else:
         community = _community_answers(pool, model, body.course_id, body.question, has_answers)
         try:

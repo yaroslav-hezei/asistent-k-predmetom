@@ -57,8 +57,9 @@ def test_placeholder_quotes_a_real_section_exactly(catalog):
     assert source.url == sheet.source_url
     assert source.date == sheet.fetched_at
     assert source.author.kind == "mais" and source.author.nickname is None
-    assert source.verified and not source.outdated
+    assert source.verified and source.outdated  # no teacher's note
     assert source.question is None
+    assert not placeholder_answer(sheet, "Ako?", has_note=True).sources[0].outdated
 
 
 @pytest.mark.parametrize("question", ["Neviem?", "neviem", "Čo ak NEVIEM odpoveď"])
