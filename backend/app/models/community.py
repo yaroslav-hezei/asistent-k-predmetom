@@ -138,8 +138,9 @@ class Badges(BaseModel):
     open_questions: int = Field(
         ge=0,
         description=(
-            "Open questions of the courses of the user's study plan ('Moje predmety'),"
-            " without the user's own; 0 when the plan is not set."
+            "Open questions of 'Všetky moje predmety' — the courses of the user's study plan and"
+            " the courses they teach — without the user's own (the same courses as"
+            " GET /questions without course_id)."
         ),
     )
     unverified_answers: int = Field(

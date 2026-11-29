@@ -454,7 +454,8 @@ def badges(conn: Connection, catalog: Catalog, *, user_id: str, study: Study | N
         [user_id],
     ).fetchone()[0]
     open_questions = 0
-    course_ids = plan_course_ids(catalog, study)
+    # the same courses as "Všetky moje predmety" on the page: the study plan + the taught courses
+    course_ids = my_course_ids(conn, catalog, user_id=user_id, study=study)
     if course_ids:
         open_questions = conn.execute(
             "select count(*) from (" + QUESTIONS + " where course_id = any(%(ids)s)"
