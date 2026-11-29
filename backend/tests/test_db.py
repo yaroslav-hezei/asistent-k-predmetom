@@ -12,7 +12,7 @@ import os
 import re
 import uuid
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import psycopg
@@ -37,6 +37,7 @@ from app.main import create_app
 from app.routers.chat import ASSISTANT_UNAVAILABLE
 from scripts.create_test_users import find_user_id, load_accounts, save_profile
 from scripts.import_catalog import count_rows, import_catalog
+from scripts.seed_community import SeedQuestion, SeedResult, delete_seed, seed
 from scripts.sync_sheet_chunks import build_chunks, count_sheet_chunks, missing_courses
 from tests.jwt_helpers import make_token, make_verifier
 from tests.test_answerer import FakeClient
@@ -995,3 +996,60 @@ def test_teacher_verification(conn, catalogue, auth_user, db_url):
             assert search_answers(conn, ZAP, [1.0] + [0.0] * 767, llm.EMBED_MODEL) == []
         finally:
             delete_course_note(conn, ZAP)
+
+
+def test_seed_adds_questions_once_and_deletes_them(conn, catalogue, auth_user):
+    first, second = students()[0], students()[3]  # 1st and 2nd year
+    _, first_name = community_user(conn, auth_user, first)
+    _, second_name = community_user(conn, auth_user, second)
+    questions = [
+        SeedQuestion(
+            ZAP, "Základy algoritmizácie a programovania", first_name, 48, "Seed otázka 1?"
+        ),
+        SeedQuestion(HIP, "Hospodárska informatika v praxi", second_name, 2, " Seed otázka 2? "),
+    ]
+    now = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+    embedded = []
+
+    def embed(texts):
+        embedded.append(list(texts))
+        return [[1.0] + [0.0] * 767 for _ in texts]
+
+    try:
+        assert seed(conn, questions, now=now, embed=embed) == SeedResult(2, 0, 2)
+        assert embedded == [["Seed otázka 1?", "Seed otázka 2?"]]  # one call, texts stripped
+        rows = conn.execute(
+            "select q.course_id, q.text, p.nickname, q.created_at, q.embed_model, q.testovacie,"
+            " q.source_message_id from public.questions q join public.profiles p"
+            " on p.id = q.author_id where q.testovacie order by q.created_at"
+        ).fetchall()
+        assert rows == [
+            (
+                ZAP,
+                "Seed otázka 1?",
+                first_name,
+                now - timedelta(hours=48),
+                llm.EMBED_MODEL,
+                True,
+                None,
+            ),
+            (
+                HIP,
+                "Seed otázka 2?",
+                second_name,
+                now - timedelta(hours=2),
+                llm.EMBED_MODEL,
+                True,
+                None,
+            ),
+        ]
+        # run again: nothing added, nothing embedded
+        assert seed(conn, questions, now=now, embed=embed) == SeedResult(0, 2, 0)
+        assert len(embedded) == 1
+        # an author without a test profile stops the run before anything is written
+        stranger = SeedQuestion(ZAP, questions[0].course, "nobody", 1, "Iná otázka?")
+        with pytest.raises(RuntimeError, match="nobody"):
+            seed(conn, [stranger], now=now)
+    finally:
+        assert delete_seed(conn) == 2
+    assert conn.execute("select count(*) from public.questions where testovacie").fetchone() == (0,)
