@@ -1,13 +1,14 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Clock, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RelativeTime } from "@/components/community/relative-time";
 import { useMe } from "@/components/me-provider";
 import { Button } from "@/components/ui/button";
-import { api, type Course, type Me, type PlanCourse, type Program } from "@/lib/api/client";
+import { api, type ChatSummary, type Course, type Me, type PlanCourse, type Program } from "@/lib/api/client";
 import { StudyDialog, type StudyChoice, useProgramLabel } from "./study-dialog";
 
 const storageKey = "hip.myCourses";
@@ -36,12 +37,13 @@ function courseHref(id: string) {
   return `/chat/new?course=${encodeURIComponent(id)}`;
 }
 
-export function CoursePicker({ recentCourses = [] }: { recentCourses?: Course[] }) {
+/** `recentChats`: the latest chat of each recently used course, newest first ("Naposledy použité"). */
+export function CoursePicker({ recentChats = [] }: { recentChats?: ChatSummary[] }) {
   const me = useMe();
-  return <CoursePickerContent key={me?.id ?? "guest"} me={me} recentCourses={me ? recentCourses : []} />;
+  return <CoursePickerContent key={me?.id ?? "guest"} me={me} recentChats={me ? recentChats : []} />;
 }
 
-function CoursePickerContent({ me, recentCourses }: { me: Me | null; recentCourses: Course[] }) {
+function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: ChatSummary[] }) {
   const router = useRouter();
   const t = useTranslations("picker");
   const study = useTranslations("study");
@@ -239,14 +241,18 @@ function CoursePickerContent({ me, recentCourses }: { me: Me | null; recentCours
           )}
         </section>
       )}
-      {query.length < 2 && recentCourses.length > 0 && (
+      {query.length < 2 && recentChats.length > 0 && (
         <section aria-labelledby="recent-courses" className="mt-[30px]">
           <h2 id="recent-courses" className="mb-3 text-sm font-semibold">{t("recentCourses")}</h2>
-          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {recentCourses.map(course => (
-              <li key={course.id}>
-                <Link href={courseHref(course.id)} className={`${cardClass} h-full`}>
-                  <span className="block text-[14.5px] font-medium">{course.name}</span>
+          <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+            {recentChats.map(chat => (
+              <li key={chat.id}>
+                {/* continues the course's latest chat; a new chat starts from "Moje predmety" or the search */}
+                <Link href={`/chat/${encodeURIComponent(chat.id)}`}
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3.5 py-3 hover:bg-fei-soft">
+                  <Clock aria-hidden="true" size={17} className="shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 font-medium">{chat.course.name}</span>
+                  <span className="shrink-0 text-[13px] text-muted-foreground"><RelativeTime value={chat.updated_at} /></span>
                 </Link>
               </li>
             ))}
