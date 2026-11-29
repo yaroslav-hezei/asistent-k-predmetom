@@ -13,7 +13,7 @@ from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from app.answerer import Answer
-from app.models.chat import TITLE_MAX, ChatMessage, Source
+from app.models.chat import TITLE_MAX, ChatMessage, QuestionRef, Source
 
 # chat_messages.content must not be empty; a "Neviem" answer has no text of its own (the frontend
 # shows its translated text), so this is stored instead and never returned.
@@ -49,9 +49,16 @@ def list_chats(conn: Connection, user_id: str) -> list[ChatRow]:
 
 
 def list_messages(conn: Connection, chat_id: UUID) -> list[ChatMessage]:
+    """The chat's messages, oldest first, each 'Neviem' with the question published from it."""
     rows = conn.execute(
-        "select id, role, content, found, sources, created_at from public.chat_messages"
-        " where chat_id = %s order by created_at, role desc",  # same time: 'user' first
+        "select m.id, m.role, m.content, m.found, m.sources, m.created_at, q.id, q.text"
+        " from public.chat_messages m"
+        " left join lateral ("
+        "  select id, text from public.questions"
+        "  where source_message_id = m.id and hidden_at is null"
+        "  order by created_at limit 1"
+        " ) q on true"
+        " where m.chat_id = %s order by m.created_at, m.role desc",  # same time: 'user' first
         [chat_id],
     ).fetchall()
     return [_message(*row) for row in rows]
@@ -115,12 +122,22 @@ def _insert(
         [chat_id, role, content, language, found, stored_sources, created_at],
     ).fetchone()
     assert row is not None
-    return _message(*row)
+    return _message(*row)  # a new message: nothing is published from it yet
 
 
 def _message(
-    id: UUID, role: str, content: str, found: bool | None, sources: Any, created_at: datetime
+    id: UUID,
+    role: str,
+    content: str,
+    found: bool | None,
+    sources: Any,
+    created_at: datetime,
+    question_id: UUID | None = None,
+    question_text: str | None = None,
 ) -> ChatMessage:
+    published = None
+    if question_id is not None and question_text is not None:
+        published = QuestionRef(id=question_id, text=question_text)
     return ChatMessage(
         id=id,
         role=role,  # type: ignore[arg-type]
@@ -128,4 +145,5 @@ def _message(
         found=found,
         sources=[Source.model_validate(source) for source in sources or []],
         created_at=created_at,
+        published_question=published,
     )

@@ -558,6 +558,9 @@
           "404": {
             "description": "Course not found."
           },
+          "409": {
+            "description": "A question was already published from this source_message_id (and is not hidden): nothing is stored; the chat shows it as `published_question`."
+          },
           "422": {
             "description": "Invalid text, or source_message_id is not your assistant answer."
           }
@@ -1556,6 +1559,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "published_question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Assistant 'Neviem' only: the question the user published from it to 'Otázky komunity' (while it is not hidden) — the chat shows 'Otázka je zverejnená' instead of 'Zverejniť otázku'. Null otherwise."
           }
         },
         "type": "object",
@@ -1565,7 +1579,8 @@
           "text",
           "found",
           "sources",
-          "created_at"
+          "created_at",
+          "published_question"
         ],
         "title": "ChatMessage",
         "description": "A question of the user or an answer of the assistant."

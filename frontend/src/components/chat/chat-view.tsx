@@ -116,7 +116,10 @@ export function ChatView({ course, pathname, chatId, initialMessages = emptyMess
           <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-5">
             {messages.length === 0 && !pending && <p className="text-muted-foreground">{t("hint", { course: course.name })}</p>}
             <div className="space-y-5">
-              {messages.map(message => <Message key={message.id} message={message} />)}
+              {messages.map((message, index) => (
+                <Message key={message.id} message={message} courseId={course.id}
+                  question={messages[index - 1]?.role === "user" ? messages[index - 1].text : null} />
+              ))}
               {pending && <>
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap wrap-anywhere rounded-2xl bg-fei-soft px-4 py-3">{pending}</p>
                 <p role="status" className="text-sm text-muted-foreground">{t("waiting")}</p>

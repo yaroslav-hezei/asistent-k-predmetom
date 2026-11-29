@@ -44,6 +44,14 @@ class BadSourceMessage(ValueError):
     """source_message_id is not an assistant message of the user's chat for that course."""
 
 
+class AlreadyPublished(Exception):
+    """A visible question was already published from this 'Neviem' message."""
+
+    def __init__(self, question_id: UUID) -> None:
+        super().__init__("A question was already published from this answer.")
+        self.question_id = question_id
+
+
 # Visible questions with their visible answer count; filtered by the caller's where clause.
 QUESTIONS = """
 with visible as (
@@ -124,15 +132,25 @@ def create_question(
     source_message_id: UUID | None,
 ) -> UUID:
     """Publish a question. Raises BadSourceMessage for a source message that is not an assistant
-    message in one of the user's chats about the same course."""
+    message in one of the user's chats about the same course, and AlreadyPublished when a visible
+    question was already published from it (a double click, a second tab). Run it in one
+    transaction: the source message stays locked until the end, so two requests cannot both
+    publish from it."""
     if source_message_id is not None:
         row = conn.execute(
             "select 1 from public.chat_messages m join public.chats c on c.id = m.chat_id"
-            " where m.id = %s and m.role = 'assistant' and c.user_id = %s and c.course_id = %s",
+            " where m.id = %s and m.role = 'assistant' and c.user_id = %s and c.course_id = %s"
+            " for update of m",
             [source_message_id, user_id, course_id],
         ).fetchone()
         if row is None:
             raise BadSourceMessage("The message is not an assistant answer in your chat.")
+        published = conn.execute(
+            "select id from public.questions where source_message_id = %s and hidden_at is null",
+            [source_message_id],
+        ).fetchone()
+        if published is not None:
+            raise AlreadyPublished(published[0])
     row = conn.execute(
         "insert into public.questions (course_id, author_id, text, source_message_id)"
         " values (%s, %s, %s, %s) returning id",
