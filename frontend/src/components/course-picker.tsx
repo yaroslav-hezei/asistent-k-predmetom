@@ -37,13 +37,27 @@ function courseHref(id: string) {
   return `/chat/new?course=${encodeURIComponent(id)}`;
 }
 
-/** `recentChats`: the latest chat of each recently used course, newest first ("Naposledy použité"). */
-export function CoursePicker({ recentChats = [] }: { recentChats?: ChatSummary[] }) {
+/**
+ * `recentChats`: the latest chat of each recently used course, newest first ("Naposledy použité").
+ * `taughtCourses`: a teacher's "Moje predmety" — the courses they teach (null: not loaded); a teacher
+ * has no study plan, so there is no program choice.
+ */
+export function CoursePicker({ recentChats = [], taughtCourses }: {
+  recentChats?: ChatSummary[];
+  taughtCourses?: Course[] | null;
+}) {
   const me = useMe();
-  return <CoursePickerContent key={me?.id ?? "guest"} me={me} recentChats={me ? recentChats : []} />;
+  return (
+    <CoursePickerContent key={me?.id ?? "guest"} me={me} recentChats={me ? recentChats : []}
+      taughtCourses={taughtCourses} />
+  );
 }
 
-function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: ChatSummary[] }) {
+function CoursePickerContent({ me, recentChats, taughtCourses }: {
+  me: Me | null;
+  recentChats: ChatSummary[];
+  taughtCourses?: Course[] | null;
+}) {
   const router = useRouter();
   const t = useTranslations("picker");
   const study = useTranslations("study");
@@ -54,6 +68,7 @@ function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<"saveInvalid" | "saveFailed">();
   const isGuest = me === null;
+  const isTeacher = me?.role === "vyucujuci";
   const profileStudy = savedProfile && savedProfile.previous === me ? savedProfile.study : me?.study;
   const choice = useMemo(() => {
     if (!programs) return null;
@@ -76,6 +91,7 @@ function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: 
   const courses = plan?.key === planKey ? plan.data : undefined;
 
   useEffect(() => {
+    if (isTeacher) return; // no study plan: the programs are not needed
     const controller = new AbortController();
     api.GET("/programs", { signal: controller.signal }).then(({ data }) => {
       if (controller.signal.aborted) return;
@@ -85,7 +101,7 @@ function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: 
       if (!controller.signal.aborted) setPrograms(null);
     });
     return () => controller.abort();
-  }, [isGuest]);
+  }, [isGuest, isTeacher]);
 
   useEffect(() => {
     if (query.length < 2) return;
@@ -187,6 +203,29 @@ function CoursePickerContent({ me, recentChats }: { me: Me | null; recentChats: 
                   <Link className="block rounded-lg px-3.5 py-3 hover:bg-fei-soft" href={courseHref(course.id)}>
                     <span className="block font-medium">{course.name}</span>
                     <span className="text-[13px] text-muted-foreground">
+                      {course.code} · {course.semesters.map((semester) => study(semester)).join(", ") || t("noSemester")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : isTeacher ? (
+        <section aria-labelledby="my-courses" className="mt-[30px]">
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+            <h2 id="my-courses" className="font-semibold">{t("myCourses")}</h2>
+            <p className="text-[13px] text-muted-foreground">{t("taughtCourses")}</p>
+          </div>
+          {!taughtCourses && <p role="alert">{t("error")}</p>}
+          {taughtCourses?.length === 0 && <p role="status">{t("noTaughtCourses")}</p>}
+          {taughtCourses && taughtCourses.length > 0 && (
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {taughtCourses.map((course) => (
+                <li key={course.id}>
+                  <Link href={courseHref(course.id)} className={`${cardClass} h-full`}>
+                    <span className="block text-[14.5px] font-medium">{course.name}</span>
+                    <span className="text-[12.5px] text-muted-foreground">
                       {course.code} · {course.semesters.map((semester) => study(semester)).join(", ") || t("noSemester")}
                     </span>
                   </Link>

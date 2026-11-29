@@ -29,6 +29,8 @@
     "loading": "Loading…",
     "error": "Courses could not be loaded. Try again later.",
     "empty": "No courses found for this year and semester.",
+    "taughtCourses": "Courses you teach",
+    "noTaughtCourses": "You do not teach any course yet. Find a course with the search.",
     "yearSemester": "Year {year}, {semester}",
     "noSemester": "Semester unspecified",
     "saveInvalid": "The selected program or year is invalid.",
