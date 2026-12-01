@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, LogIn, Menu, MessageCircle, MessagesSquare, Plus, ShieldCheck, X } from "lucide-react";
+import { Bell, LogIn, Menu, MessagesSquare, Plus, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,8 +17,8 @@ import { ChatTitleContext, type ChatTitle } from "@/components/chat/course-title
 import { api, type ChatSummary } from "@/lib/api/client";
 import type { Badges } from "@/lib/api/community";
 
+// The assistant has no item of its own: "Nový chat" opens the course picker, "História" the old chats.
 const navigation = [
-  { href: "/chat", key: "chat", Icon: MessageCircle },
   { href: "/questions", key: "questions", Icon: MessagesSquare },
   { href: "/notifications", key: "notifications", Icon: Bell },
   { href: "/verification", key: "verification", Icon: ShieldCheck }, // teachers only
@@ -45,6 +45,8 @@ function Sidebar({ chats, badges, onNavigate }: {
   const pathname = usePathname();
   const me = useMe();
   const items = navigation.filter(({ key }) => key !== "verification" || me?.role === "vyucujuci");
+  // the picker and a chat not saved yet; a saved chat is highlighted in "História"
+  const newChatActive = pathname === "/chat" || pathname === "/chat/new";
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-3 py-3.5">
@@ -52,7 +54,8 @@ function Sidebar({ chats, badges, onNavigate }: {
         <BrandMark />
         {t("brand")}
       </Link>
-      <Link href="/chat" onClick={onNavigate} className="mb-1.5 flex min-h-11 items-center gap-2.5 rounded-[10px] px-2.5 py-[9px] font-semibold hover:bg-nav-active">
+      <Link href="/chat" onClick={onNavigate} aria-current={newChatActive ? "page" : undefined}
+        className={`mb-1.5 flex min-h-11 items-center gap-2.5 rounded-[10px] px-2.5 py-[9px] font-semibold hover:bg-nav-active ${newChatActive ? "bg-nav-active shadow-[inset_3px_0_0_var(--color-fei)]" : ""}`}>
         <Plus className="size-[22px] rounded-full bg-fei p-0.5 text-on-fei" />
         {t("newChat")}
       </Link>
@@ -162,6 +165,7 @@ export function AppShell({ children, chats, badges, header }: {
   const [open, setOpen] = useState(false);
   const counts = useFreshBadges(badges);
   const page = navigation.find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
+  const inChat = pathname === "/chat" || pathname.startsWith("/chat/");
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 border-r border-line bg-sidebar md:block">
@@ -180,7 +184,7 @@ export function AppShell({ children, chats, badges, header }: {
             </SheetContent>
           </Sheet>
           {/* mobile: basis 0, so a long title is truncated instead of pushing the avatar to a new row */}
-          <span className="min-w-0 flex-1 basis-0 truncate leading-[62px] md:flex-initial md:basis-auto">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : page && (page.key === "chat" ? t("newChat") : t(`nav.${page.key}`))}</span>
+          <span className="min-w-0 flex-1 basis-0 truncate leading-[62px] md:flex-initial md:basis-auto">{title?.pathname === pathname ? title.name : pathname === "/login" ? auth("title") : inChat ? t("newChat") : page && t(`nav.${page.key}`)}</span>
           <div className="order-last mb-3 min-w-0 basis-full font-normal empty:hidden md:order-none md:mb-0 md:ml-4 md:basis-auto">{header}</div>
           <AccountMenu />
         </header>
