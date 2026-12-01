@@ -26,15 +26,15 @@ people who took the course.
 ## How it works
 
 ```mermaid
-flowchart LR
-    Q["Student asks about a course"] --> A{"Answer in the sheet<br/>or in the community?"}
-    A -- yes --> R["Answer with quotes,<br/>source, date and author"]
-    A -- no --> N["Neviem (I don't know)"]
-    N --> P["Question published to<br/>Otázky komunity"]
-    P --> C["A student or teacher answers"]
-    C --> K["The answer enters the knowledge base<br/>at once, marked Neoverené (unverified)"]
-    K --> V["A teacher of the course verifies it<br/>(Overené) or hides spam"]
-    K --> R
+flowchart TD
+    Q["Question<br/>about a course"] --> A{{"Sheet, teacher note<br/>or community<br/>answer it?"}}
+    A -- yes --> R["Answer with quotes,<br/>source, date, author"]
+    A -- no --> N["Neviem<br/>(I don't know)"]
+    N --> P["Published to<br/>Otázky komunity"]
+    P --> C["A student or<br/>teacher answers"]
+    C --> K["Knowledge base<br/>at once (Neoverené)"]
+    K --> V["Teacher verifies<br/>(Overené)"]
+    K -. next question .-> A
 ```
 
 - **One chat = one course.** The student picks a course (search, or "Moje predmety" from their study plan) and asks.
