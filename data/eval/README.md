@@ -141,6 +141,43 @@ then the validator.
    full sheet before signing off. Automatic validation cannot prove answer
    correctness, the absence of an answer, language quality or topic balance.
 
+## Run the evaluation
+
+The runner signs in to Supabase Auth as `student10@example.com` by default, using the
+password for that account's role from `backend/scripts/test_users.json`. It submits each
+selected question to `POST /ask` in a new chat, saves the answer and its sources as
+[results JSONL](#results-file-contract), then runs the scorer.
+
+Start the local API following [the backend setup instructions](../../backend/README.md#run).
+The backend needs `DATABASE_URL` and `SUPABASE_URL`; the runner needs `SUPABASE_URL` and
+`SUPABASE_PUBLISHABLE_KEY` for the same project. Set the runner values in the repo-root
+`.env` or select a different file with `--env-file`. Environment variables take precedence
+over the file. The optional `--email` selects another account listed in the test users file.
+Use `student10@example.com` for shared development runs.
+
+```sh
+python scripts/eval/run.py --limit 3
+python scripts/eval/run.py --only q001,q004 --show-answers
+python scripts/eval/run.py
+python scripts/eval/score.py --results scratch/eval/results-YYYYMMDD-HHMMSS.jsonl
+```
+
+By default the API is `http://localhost:8000`, and the questions come from
+`data/eval/questions.jsonl`. Use `--api` or `--questions` to change those inputs.
+`--only` filters IDs in file order before `--limit` takes the first N. Scoring still
+uses the entire questions file, so skipped IDs count as missing. Use `--no-score` to
+collect the results for scoring later.
+
+A full run normally takes about 4–6 minutes with the default 5-second pause between
+questions (`--delay`). It creates 40 chats in the shared test account when every
+question succeeds. Use short runs during development. The runner retries temporary
+failures after 10, 20 and 40 seconds and reports questions that still fail. On HTTP 401
+it signs in again once and waits three seconds before retrying to allow for clock skew. Its timing
+summary covers successful questions, including any retries. Each result is flushed
+to `scratch/eval/results-<YYYYMMDD-HHMMSS>.jsonl` as it arrives, so an interrupted run
+keeps its completed results. Use `--out` to choose a new path. Keep real results under
+`scratch/` and out of Git.
+
 ## Score the assistant's answers
 
 `scripts/eval/score.py` measures answer/abstention decisions and citation matches
