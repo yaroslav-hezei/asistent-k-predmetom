@@ -2,7 +2,7 @@
 id: T-007
 title: Evaluation runner — ask the 40 questions through the API and score the answers
 assignee: BM
-status: open          # open → changes → done | dropped
+status: done          # open → changes → done | dropped
 created: 2026-11-26
 due:
 ---
