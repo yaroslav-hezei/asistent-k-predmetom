@@ -31,6 +31,8 @@
     "taughtCourses": "Predmety, ktoré vyučuješ",
     "noTaughtCourses": "Zatiaľ nevyučuješ žiadny predmet. Predmet nájdeš vyhľadávaním.",
     "yearSemester": "{year}. roč., {semester}",
+    "typePV": "povinne voliteľný",
+    "typeV": "výberový",
     "noSemester": "Semester neuvedený",
     "saveInvalid": "Vybraný študijný program alebo ročník nie je platný.",
     "saveFailed": "Výber štúdia sa nepodarilo uložiť. Skús to znova."
