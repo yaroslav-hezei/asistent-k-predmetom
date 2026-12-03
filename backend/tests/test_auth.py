@@ -17,10 +17,17 @@ def test_valid_token_gives_the_user_id():
     assert make_verifier().user_id(make_token(USER)) == USER
 
 
+def test_token_issued_by_a_clock_slightly_ahead_is_accepted():
+    """Supabase's clock a few seconds ahead of ours: the fresh token's `iat` is in the future."""
+    assert make_verifier().user_id(make_token(USER, iat=int(time.time()) + 20)) == USER
+
+
 @pytest.mark.parametrize(
     ("token", "error"),
     [
-        (lambda: make_token(USER, exp=int(time.time()) - 10), jwt.ExpiredSignatureError),
+        # beyond the clock tolerance (CLOCK_SKEW_S)
+        (lambda: make_token(USER, exp=int(time.time()) - 120), jwt.ExpiredSignatureError),
+        (lambda: make_token(USER, iat=int(time.time()) + 120), jwt.ImmatureSignatureError),
         (lambda: make_token(USER, aud="anon"), jwt.InvalidAudienceError),
         (
             lambda: make_token(USER, iss="https://other.supabase.co/auth/v1"),
@@ -33,7 +40,16 @@ def test_valid_token_gives_the_user_id():
         (lambda: make_token(USER, key="a" * 32, algorithm="HS256"), jwt.PyJWTError),
         (lambda: make_token(USER, kid="unknown"), jwt.PyJWKClientError),
     ],
-    ids=["expired", "audience", "issuer", "no-sub", "signature", "hs256", "unknown-kid"],
+    ids=[
+        "expired",
+        "issued-in-future",
+        "audience",
+        "issuer",
+        "no-sub",
+        "signature",
+        "hs256",
+        "unknown-kid",
+    ],
 )
 def test_invalid_tokens_are_rejected(token, error):
     with pytest.raises(error):

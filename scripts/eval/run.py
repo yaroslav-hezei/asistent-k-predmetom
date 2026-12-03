@@ -281,7 +281,8 @@ def main(
     parser.add_argument(
         "--questions", type=Path, default=ROOT / "data/eval/questions.jsonl"
     )
-    parser.add_argument("--api", default="http://localhost:8000")
+    # 127.0.0.1, not localhost: on Windows urllib tries IPv6 first and adds ~2 s per request
+    parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--email", default="student10@example.com")
     parser.add_argument(
         "--env-file", type=Path, help="Defaults to the repository .env if it exists"

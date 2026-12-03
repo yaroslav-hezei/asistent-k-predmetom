@@ -57,7 +57,7 @@ class API:
             if self.login_error:
                 raise self.login_error
             return {"access_token": f"{TOKEN}-{len(self.logins)}"}
-        assert url == "http://localhost:8000/ask"
+        assert url == "http://127.0.0.1:8000/ask"
         self.asks.append((payload, headers))
         reply = next(self.replies)
         if isinstance(reply, Exception):
