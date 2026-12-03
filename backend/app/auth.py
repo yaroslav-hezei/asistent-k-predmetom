@@ -19,6 +19,10 @@ ALGORITHMS = ["ES256", "RS256"]
 # Supabase caches the key set for 10 minutes and asks clients not to cache it longer.
 JWKS_CACHE_S = 300
 JWKS_TIMEOUT_S = 10
+# Clock tolerance for the time claims: a token is issued by Supabase's clock and checked by ours.
+# Without it, a server clock a second behind Supabase rejects a fresh token as "not yet valid"
+# (its `iat` lies in the future) — seen on a laptop running the backend locally.
+CLOCK_SKEW_S = 30
 
 
 class TokenVerifier:
@@ -42,6 +46,7 @@ class TokenVerifier:
             algorithms=ALGORITHMS,
             audience=AUDIENCE,
             issuer=self.issuer,
+            leeway=CLOCK_SKEW_S,
             options={"require": ["exp", "iss", "aud", "sub"]},
         )
         return claims["sub"]

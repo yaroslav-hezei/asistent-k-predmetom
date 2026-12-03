@@ -162,7 +162,8 @@ python scripts/eval/run.py
 python scripts/eval/score.py --results scratch/eval/results-YYYYMMDD-HHMMSS.jsonl
 ```
 
-By default the API is `http://localhost:8000`, and the questions come from
+By default the API is `http://127.0.0.1:8000` (not `localhost`: on Windows Python tries
+IPv6 first and adds about 2 s to every request), and the questions come from
 `data/eval/questions.jsonl`. Use `--api` or `--questions` to change those inputs.
 `--only` filters IDs in file order before `--limit` takes the first N. Scoring still
 uses the entire questions file, so skipped IDs count as missing. Use `--no-score` to
