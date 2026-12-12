@@ -186,7 +186,8 @@ function CoursePickerContent({ me, recentChats, taughtCourses }: {
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-5 pt-12 pb-10 md:pt-24">
-      <h1 className="mb-7 text-center text-2xl leading-[1.5] font-bold tracking-[-0.01em] md:text-[32px]">{t("title")}</h1>
+      <h1 className="text-center text-2xl leading-[1.5] font-bold tracking-[-0.01em] md:text-[32px]">{t("title")}</h1>
+      <p className="mt-2 mb-7 text-center text-[15px] text-muted-foreground">{t("hint")}</p>
       <label className="flex items-center gap-3 rounded-2xl border border-line-strong bg-card px-[18px] py-4 text-muted-foreground shadow-[0_2px_10px_rgb(0_0_0/0.04)] focus-within:ring-2 focus-within:ring-fei">
         <Search aria-hidden="true" size={20} className="shrink-0" />
         <input type="search" className="w-full min-w-0 text-foreground outline-none placeholder:text-muted-foreground"
@@ -310,7 +311,6 @@ function CoursePickerContent({ me, recentChats, taughtCourses }: {
           </ul>
         </section>
       )}
-      <p className="mt-[26px] text-center text-[13px] text-muted-foreground">{t("hint")}</p>
       {dialogOpen && programs && (
         <StudyDialog programs={programs} initial={choice} onSave={saveChoice} onClose={closeDialog}
           saving={saving} error={saveError && t(saveError)} />

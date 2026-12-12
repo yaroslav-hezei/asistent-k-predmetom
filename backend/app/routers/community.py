@@ -152,8 +152,8 @@ def publish(
     description=(
         "With `course_id`: the questions of that course. Without it ('Všetky moje predmety'): the"
         " questions of the courses of the user's study plan ('Moje predmety') and of the courses"
-        " the user teaches; empty when there are none. The user's own questions are included"
-        " (`mine`)."
+        " the user teaches, and all the user's own questions (`mine`), also about other courses;"
+        " empty when there are none."
     ),
     responses={**NOT_LOGGED_IN, **NO_PROFILE, 404: {"description": COURSE_NOT_FOUND}},
 )
@@ -173,7 +173,12 @@ def list_questions(
         else:
             course_ids = community.my_course_ids(conn, catalog, user_id=user_id, study=me.study)
         return community.list_questions(
-            conn, catalog, user_id=user_id, course_ids=course_ids, status=question_status
+            conn,
+            catalog,
+            user_id=user_id,
+            course_ids=course_ids,
+            status=question_status,
+            with_own=course_id is None,
         )
 
 

@@ -57,7 +57,7 @@
   },
   "chat": {
     "hint": "Ask anything about {course}.",
-    "placeholder": "Ask about the course…",
+    "placeholder": "Ask about {course}…",
     "send": "Send question",
     "waiting": "Typing…",
     "counter": "{length} / {limit}",
@@ -68,7 +68,7 @@
     "unknown": "I don’t know.",
     "unknownDetail": "I couldn’t find an answer in the available sources.",
     "askOthers": "Ask other students",
-    "askOthersDetail": "We will publish the question in Community questions for this course. When someone answers, we will notify you – and I will learn the answer too.",
+    "askOthersDetail": "We will publish the question in Community questions for this course. Other students or a teacher can answer. When someone answers, we will notify you – and I will learn the answer too.",
     "publish": "Publish question",
     "edit": "Edit text",
     "questionLabel": "Question text",
