@@ -14,6 +14,13 @@ import { StudyDialog, type StudyChoice, useProgramLabel } from "./study-dialog";
 const storageKey = "hip.myCourses";
 type RequestState<T> = { key: string; data: T | null };
 const cardClass = "block rounded-xl border border-line bg-card px-3.5 py-3 hover:border-fei";
+// Compulsory courses first, then compulsory electives (PV), then optional courses (V); the order
+// within a type stays as the API gives it (state-exam courses last).
+const typeOrder: Record<PlanCourse["type"], number> = { P: 0, PV: 1, V: 2 };
+
+function byType(courses: PlanCourse[]) {
+  return [...courses].sort((a, b) => typeOrder[a.type] - typeOrder[b.type]);
+}
 
 function getSavedChoice(programs: Program[]): StudyChoice | null {
   try {
@@ -133,7 +140,7 @@ function CoursePickerContent({ me, recentChats, taughtCourses }: {
       },
       signal: controller.signal,
     }).then(({ data }) => {
-      if (!controller.signal.aborted) setPlan({ key: planKey, data: data ?? null });
+      if (!controller.signal.aborted) setPlan({ key: planKey, data: data ? byType(data) : null });
     }).catch(() => {
       if (!controller.signal.aborted) setPlan({ key: planKey, data: null });
     });
@@ -264,13 +271,18 @@ function CoursePickerContent({ me, recentChats, taughtCourses }: {
               {courses?.length === 0 && <p role="status">{t("empty")}</p>}
               {courses && courses.length > 0 && (
                 <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {courses.map(({ course, year, semester }) => (
+                  {courses.map(({ course, year, semester, type }) => (
                     <li key={course.id}>
                       <Link href={courseHref(course.id)} className={`${cardClass} h-full`}>
                         <span className="block text-[14.5px] font-medium">{course.name}</span>
-                        <span className="text-[12.5px] text-muted-foreground">
+                        <span className="block text-[12.5px] text-muted-foreground">
                           {t("yearSemester", { year, semester: study(semester) })}
                         </span>
+                        {type !== "P" && (
+                          <span className="mt-1.5 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[11.5px] font-medium text-muted-foreground">
+                            {t(type === "PV" ? "typePV" : "typeV")}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   ))}

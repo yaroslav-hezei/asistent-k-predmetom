@@ -31,6 +31,8 @@
     "taughtCourses": "Courses you teach",
     "noTaughtCourses": "You do not teach any course yet. Find a course with the search.",
     "yearSemester": "Year {year}, {semester}",
+    "typePV": "compulsory elective",
+    "typeV": "optional",
     "noSemester": "Semester unspecified",
     "saveInvalid": "The selected program or year is invalid.",
     "saveFailed": "Your study selection could not be saved. Try again."
