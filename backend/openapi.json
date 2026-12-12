@@ -571,7 +571,7 @@
           "community"
         ],
         "summary": "One tab of 'Otázky komunity' and both counts: of a course, or of all my courses",
-        "description": "With `course_id`: the questions of that course. Without it ('Všetky moje predmety'): the questions of the courses of the user's study plan ('Moje predmety') and of the courses the user teaches; empty when there are none. The user's own questions are included (`mine`).",
+        "description": "With `course_id`: the questions of that course. Without it ('Všetky moje predmety'): the questions of the courses of the user's study plan ('Moje predmety') and of the courses the user teaches, and all the user's own questions (`mine`), also about other courses; empty when there are none.",
         "operationId": "list_questions_questions_get",
         "security": [
           {

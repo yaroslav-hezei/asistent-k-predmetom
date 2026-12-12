@@ -694,24 +694,29 @@ def test_community_loop(conn, catalogue, auth_user, db_url):
             assert badge == mine["counts"]["open"] >= 1
         own = client.get("/questions", headers=bearer(asker)).json()["items"]
         assert [item["mine"] for item in own if item["id"] == question_id] == [True]
-        # without a study plan and courses to teach: nothing
+        # without a study plan and courses to teach: only the user's own questions
         conn.execute(
             "update public.profiles set program_id = null, year = null, semester = null"
-            " where id = %s",
-            [helper],
+            " where id = any(%s::uuid[])",
+            [[helper, asker]],
         )
+        own = client.get("/questions", headers=bearer(asker)).json()
+        assert [item["id"] for item in own["items"]] == [question_id]
+        assert own["counts"] == {"open": 1, "answered": 0}
+        assert client.get("/badges", headers=bearer(asker)).json()["open_questions"] == 0
         assert client.get("/questions", headers=bearer(helper)).json() == {
             "items": [],
             "counts": {"open": 0, "answered": 0},
         }
         assert client.get("/badges", headers=bearer(helper)).json()["open_questions"] == 0
         conn.execute(
-            "update public.profiles set program_id = %s, year = %s, semester = %s where id = %s",
+            "update public.profiles set program_id = %s, year = %s, semester = %s"
+            " where id = any(%s::uuid[])",
             [
                 first["study"]["program_id"],
                 first["study"]["year"],
                 first["study"]["semester"],
-                helper,
+                [helper, asker],
             ],
         )
         similar = client.post(

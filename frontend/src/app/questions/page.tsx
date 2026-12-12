@@ -48,7 +48,7 @@ export default async function QuestionsPage({ searchParams }: {
     <QuestionsLayout>
       <h1 className="sr-only">{t("title")}</h1>
       {/* the "Predmet:" filter is in the top bar: app/@header/questions */}
-      {courseId === null && own === 0 ? (
+      {courseId === null && own === 0 && list.counts.open + list.counts.answered === 0 ? (
         <Notice text={t("noCourses")} link={{ href: "/chat", label: t("chooseCourses") }} />
       ) : (
         <>

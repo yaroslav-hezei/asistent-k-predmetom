@@ -233,19 +233,21 @@ def list_questions(
     user_id: str,
     course_ids: Sequence[str],
     status: QuestionStatus,
+    with_own: bool = False,
 ) -> QuestionList:
-    """One tab of the questions of these courses, newest first, and the counts of both tabs."""
+    """One tab of the questions of these courses, newest first, and the counts of both tabs.
+    `with_own` adds the user's own questions about any other course, e.g. of the next semester."""
     condition = "answer_count = 0" if status == "open" else "answer_count > 0"
-    ids = list(course_ids)
+    listed = " where (course_id = any(%(ids)s) or (%(with_own)s and mine))"
+    params = {"user_id": user_id, "ids": list(course_ids), "with_own": with_own}
     rows = conn.execute(
-        QUESTIONS + f" where course_id = any(%(ids)s) and {condition}"
-        " order by created_at desc limit %(limit)s",
-        {"user_id": user_id, "ids": ids, "limit": LIST_LIMIT},
+        QUESTIONS + listed + f" and {condition} order by created_at desc limit %(limit)s",
+        {**params, "limit": LIST_LIMIT},
     ).fetchall()
     open_count, answered = conn.execute(
         "select count(*) filter (where answer_count = 0), count(*) filter (where answer_count > 0)"
-        " from (" + QUESTIONS + " where course_id = any(%(ids)s)) counted",
-        {"user_id": user_id, "ids": ids},
+        " from (" + QUESTIONS + listed + ") counted",
+        params,
     ).fetchone()
     items = [s for s in (_summary(catalog, row) for row in rows) if s is not None]
     return QuestionList(items=items, counts=QuestionCounts(open=open_count, answered=answered))

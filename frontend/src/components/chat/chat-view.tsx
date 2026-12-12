@@ -126,7 +126,7 @@ export function ChatView({ course, pathname, chatId, initialMessages = emptyMess
               </>}
             </div>
           </div>
-          <Composer value={value} onChange={setValue} onSend={ask} busy={!!pending} error={error} />
+          <Composer course={course.name} value={value} onChange={setValue} onSend={ask} busy={!!pending} error={error} />
         </>
       ) : <ChatNotice login draft={expired ? value : undefined} />}
     </section>
