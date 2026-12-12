@@ -11,7 +11,7 @@ their own up-to-date information.
 
 Semester project for *Hospodárska informatika v praxi* (HIP 2026/27), TUKE FEI.
 
-**Status:** MVP deployed; final user test in December 2026.
+**Status:** MVP deployed; final user test done in December 2026 — 5 students, average SUS score **88** of 100 ([results](#final-user-test)).
 
 ![An answer from the course information sheet, with quotes and sources](docs/screenshots/answer.png)
 
@@ -47,11 +47,13 @@ flowchart TD
   answer, except the asker; the asker gets a notification. Answers can be thanked ("Poďakovať").
 - **Teachers.** "Overovanie": verify answers, add their own verified answer, hide spam, and write
   "Aktuálna informácia k predmetu" — a note the assistant always uses first, ahead of the sheet.
-- **Languages.** Slovak and English interface; the assistant answers in the language of the question.
+- **Languages.** Slovak and English interface. Questions in Slovak or Czech are answered in Slovak, all others in English.
 
 ![The assistant does not know: the question can be published to the community](docs/screenshots/neviem.png)
 
 ![Otázky komunity: open questions of the student's courses](docs/screenshots/community.png)
+
+![The same question before and after a teacher verified the student's answer: Neoverené, then Overené](docs/screenshots/verified.png)
 
 ## Architecture
 
@@ -89,15 +91,16 @@ Design rules:
 - **MAIS snapshot** (`data/mais/2026-27/`): all FEI Bachelor's and Master's programmes, full-time, 2026/27 —
   32 programmes, 563 courses with their information sheets. Collected by the scraper in `scripts/scraper/` from the
   public MAIS portal.
-- **Test data**: 13 demo accounts (10 students of Hospodárska informatika Bc., 3 teachers) and 18 open community
-  questions, all marked `testovacie = true`. Seeded questions have no answers: an invented answer would become a
-  source the assistant quotes.
+- **Test data**: 13 demo accounts (10 students of Hospodárska informatika Bc., 3 teachers) and 18 community
+  questions, all marked `testovacie = true`. The questions were seeded without answers: an invented answer would
+  become a source the assistant quotes.
 
 ## Quality
 
 An evaluation set of 40 questions on 10 courses of Hospodárska informatika Bc. (`data/eval/`): for each course
 3 questions answerable from the sheet (with the expected section and quote) and 1 the sheet cannot answer;
-5 of the questions are in English. Scorer: `scripts/eval/`, runner: `backend/scripts/eval_answers.py`.
+5 of the questions are in English. Scorer: `scripts/eval/score.py`; runners: `scripts/eval/run.py` (through the API, also
+against production) and `backend/scripts/eval_answers.py` (the answering code directly).
 
 | Check | Result |
 |---|---|
@@ -105,8 +108,32 @@ An evaluation set of 40 questions on 10 courses of Hospodárska informatika Bc. 
 | Answers citing the expected section and quote | 30 of 30 |
 | Answer in the language of the question | 30 of 30 |
 
-The prompt was tuned on these same 40 questions, so the numbers are optimistic; the final user test checks the app
-on real questions. In production an answer takes about 1.3 s.
+The prompt was tuned on these same 40 questions, so the numbers are optimistic. In production an answer usually takes
+1–2 s, longer when the Gemini API is busy.
+
+## Final user test
+
+On 12 December 2026 five 3rd-year Bachelor's students of FEI TUKE (Hospodárska informatika and Inteligentné systémy)
+tried the deployed app, one of them on a phone. Two scenarios tested the user experience, two the main functions;
+after the scenario each tester filled in the System Usability Scale (SUS).
+
+| Scenario | What it checks | Result |
+|---|---|---|
+| UX 1 | Find out what the zápočet of a next-semester course requires, and where the information comes from | correct answer from the sheet, without help |
+| UX 2 | The assistant does not know: publish the question to the community | published in about a minute, without help |
+| Functional 1 | A student's answer reaches the asker and the assistant | notification sent; the assistant cites the answer as "Neoverené" |
+| Functional 2 | A teacher verifies the answer and adds a note about the course | the answer becomes "Overené"; the assistant answers from the note |
+
+**Average SUS score: 88** (from 77.5 to 97.5); our target was 80.
+
+What the test showed and what we changed:
+
+| Finding | Change |
+|---|---|
+| 3 of 5 testers were unsure where to choose a course, or that every course has its own chat | the hint "Jeden chat = jeden predmet" is right under the heading; the chat field names the course |
+| After an answer the chat field had to be clicked again | the field gets the focus back |
+| It was not clear who answers a published question | the text under "Neviem" names other students and teachers |
+| A question about a next-semester course was missing in its author's list (found while preparing the test) | "Otázky komunity" always lists the user's own questions |
 
 ## Repository
 
